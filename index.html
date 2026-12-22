@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bank App V4</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;}
+body{min-height:100vh;display:flex;justify-content:center;background:linear-gradient(135deg,#2a0e55,#3c1a7a,#0f6e56,#1d9e75);background-size:300% 300%;animation:bgshift 14s ease infinite;}
+@keyframes bgshift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes popIn{0%{transform:scale(0.3);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes ringGlow{0%,100%{box-shadow:0 0 20px 6px rgba(80,230,160,0.45)}50%{box-shadow:0 0 36px 14px rgba(80,230,160,0.7)}}
+@keyframes sparkleFly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+@keyframes slideUp{0%{transform:translateY(16px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes checkDraw{0%{stroke-dashoffset:40}100%{stroke-dashoffset:0}}
+.app{width:100%;max-width:420px;padding:20px;}
+.glass{background:rgba(255,255,255,0.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.2);border-radius:20px;color:#fff;}
+.card{background:linear-gradient(135deg,#6a3bd6,#3c1a7a 55%,#0f6e56);border-radius:22px;padding:22px;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,0.35);position:relative;overflow:hidden;}
+.card::after{content:'';position:absolute;top:-40px;right:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.25),transparent 70%);pointer-events:none;}
+.row{display:flex;justify-content:space-between;align-items:center;}
+.pill{background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);border-radius:20px;cursor:pointer;color:#fff;font-size:13px;padding:6px 14px;position:relative;z-index:2;}
+#balance{font-size:30px;font-weight:bold;margin-top:6px;}
+.small{font-size:12px;opacity:0.8;margin-top:6px;}
+label{font-size:12px;color:rgba(255,255,255,0.8);display:block;margin:12px 0 4px;}
+input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;font-size:16px;}
+input::placeholder{color:rgba(255,255,255,0.55);}
+input:focus{outline:none;border-color:#5de1cb;box-shadow:0 0 0 3px rgba(93,225,203,0.25);}
+.err{color:#ffb4b4;font-size:12px;min-height:16px;margin-top:3px;}
+.btn{width:100%;padding:15px;border-radius:16px;border:none;font-size:16px;font-weight:bold;color:#0c2b20;background:linear-gradient(135deg,#5de1cb,#9fe1cb);cursor:pointer;margin-top:16px;box-shadow:0 8px 20px rgba(93,225,203,0.35);display:block;text-align:center;text-decoration:none;}
+.btn:active{transform:scale(0.97);}
+.btn2{background:rgba(255,255,255,0.15);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,0.3);}
+.tx{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.12);}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7f77dd,#1d9e75);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;color:#fff;flex-shrink:0;}
+#success,#historyPage,#qrPage{display:none;}
+#success{text-align:center;padding:18px 10px;animation:slideUp .4s ease;}
+#historyPage,#qrPage{animation:slideUp .3s ease;}
+.ring{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#1d9e75,#0f6e56);margin:10px auto 18px;display:flex;align-items:center;justify-content:center;animation:popIn .5s cubic-bezier(.3,1.5,.5,1),ringGlow 2s ease-in-out infinite .5s;position:relative;}
+.sparkwrap{position:absolute;inset:0;pointer-events:none;}
+.spark{position:absolute;top:50%;left:50%;width:6px;height:6px;border-radius:50%;animation:sparkleFly 1s ease-out forwards;}
+.amount{font-size:44px;font-weight:bold;background:linear-gradient(135deg,#9fe1cb,#c5b8ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0;}
+.empty{text-align:center;opacity:.7;padding:30px 0;font-size:14px;}
+.tabs{display:flex;gap:8px;margin-bottom:14px;}
+.tab{flex:1;padding:11px;border-radius:14px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;font-size:14px;cursor:pointer;}
+.tab.on{background:linear-gradient(135deg,#5de1cb,#9fe1cb);color:#0c2b20;font-weight:bold;border-color:transparent;}
+#qrBox{background:#fff;padding:14px;border-radius:16px;display:inline-block;margin:14px 0;}
+#reader{width:100%;border-radius:14px;overflow:hidden;background:rgba(0,0,0,0.25);min-height:60px;}
+.note{font-size:12px;opacity:.8;line-height:1.6;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div id="mainPage">
+
+    <div class="card">
+      <div class="row">
+        <span style="font-size:13px;opacity:.85;">Available balance</span>
+        <button class="pill" id="eye">Hide</button>
+      </div>
+      <div id="balance">Rs 50,000,000</div>
+      <div class="small">**** 4821 - Premium account</div>
+      <div class="row" style="margin-top:12px;gap:8px;">
+        <button class="pill" id="openQR">QR</button>
+        <button class="pill" id="openHistory">History</button>
+      </div>
+    </div>
+
+    <div id="formWrap" class="glass" style="margin-top:16px;padding:18px;">
+      <label for="name">Recipient name</label>
+      <input id="name" placeholder="e.g. Ayesha Khan">
+      <div class="err" id="errName"></div>
+
+      <label for="acc">Account / mobile number</label>
+      <input id="acc" placeholder="e.g. 0301-1234567" inputmode="tel">
+      <div class="err" id="errAcc"></div>
+
+      <label for="amt">Amount (PKR)</label>
+      <input id="amt" placeholder="e.g. 1500" inputmode="numeric">
+      <div class="err" id="errAmt"></div>
+
+      <button class="btn" id="send">Send money</button>
+    </div>
+
+    <div id="success" class="glass" style="margin-top:16px;">
+      <div class="ring">
+        <svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29l9 9 17-19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40" style="animation:checkDraw .5s ease .3s both"/></svg>
+        <div class="sparkwrap" id="sparks"></div>
+      </div>
+      <div style="font-size:26px;font-weight:bold;">Successful!</div>
+      <div class="amount" id="sentAmount">Rs 0</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0;">
+        <div class="avatar" id="sentAvatar">--</div>
+        <span style="font-size:15px;">sent to <strong id="sentName"></strong></span>
+      </div>
+      <div style="font-size:12px;opacity:.8;line-height:1.8;margin-top:8px;">
+        <div>Account: <span id="sentAcc"></span></div>
+        <div>Transaction ID: <span id="sentTx"></span></div>
+        <div id="sentTime"></div>
+      </div>
+      <a class="btn btn2" id="smsBtn" href="#">Send SMS to receiver</a>
+      <button class="btn" id="done">Done</button>
+    </div>
+
+    <div class="glass" style="margin-top:16px;padding:16px;">
+      <div class="row">
+        <div style="font-size:15px;font-weight:bold;">Recent transactions</div>
+        <button class="pill" id="seeAll">See all</button>
+      </div>
+      <div id="txList"></div>
+    </div>
+
+  </div>
+
+  <div id="historyPage">
+    <div class="row" style="margin-bottom:14px;">
+      <button class="pill" id="backBtn">Back</button>
+      <div style="color:#fff;font-size:18px;font-weight:bold;">Transaction history</div>
+      <button class="pill" id="clearBtn">Clear</button>
+    </div>
+    <div class="glass" style="padding:16px;margin-bottom:14px;">
+      <div class="row">
+        <div>
+          <div style="font-size:12px;opacity:.75;">Total sent</div>
+          <div id="totalSent" style="font-size:22px;font-weight:bold;margin-top:4px;">Rs 0</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;opacity:.75;">Transfers</div>
+          <div id="totalCount" style="font-size:22px;font-weight:bold;margin-top:4px;">0</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass" style="padding:16px;">
+      <div id="fullList"></div>
+    </div>
+  </div>
+
+  <div id="qrPage">
+    <div class="row" style="margin-bottom:14px;">
+      <button class="pill" id="qrBack">Back</button>
+      <div style="color:#fff;font-size:18px;font-weight:bold;">QR code</div>
+      <span style="width:60px;"></span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="tabMy">My QR</button>
+      <button class="tab" id="tabScan">Scan QR</button>
+    </div>
+
+    <div id="paneMy" class="glass" style="padding:18px;text-align:center;">
+      <label for="myName" style="text-align:left;">Account name</label>
+      <input id="myName" placeholder="Your name">
+      <label for="myNum" style="text-align:left;">Account / mobile number</label>
+      <input id="myNum" placeholder="e.g. 0300-1234567" inputmode="tel">
+      <button class="btn" id="makeQR">Generate my QR</button>
+      <div id="qrBox" style="display:none;"><div id="qrcode"></div></div>
+      <div id="qrCaption" style="font-size:14px;font-weight:bold;"></div>
+      <div class="note">Koi bhi is QR ko scan karke aapka naam aur number apne aap bhar sakta hai.</div>
+    </div>
+
+    <div id="paneScan" class="glass" style="padding:18px;display:none;">
+      <div id="reader"></div>
+      <button class="btn" id="startScan">Start camera</button>
+      <div class="err" id="scanErr" style="margin-top:8px;"></div>
+      <div class="note">Camera ki ijazat mangegi. Doosre phone par My QR kholo aur usay scan karo.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var START_BALANCE = 50000000;
+var KEY = "mybank_v4";
+var hidden = false;
+var balance = START_BALANCE;
+var txs = [];
+var me = {name:"", num:""};
+var scanner = null;
+
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify({balance:balance, txs:txs, me:me})); } catch(e){}
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var d = JSON.parse(raw);
+      balance = (typeof d.balance === "number") ? d.balance : START_BALANCE;
+      txs = Array.isArray(d.txs) ? d.txs : [];
+      if(d.me) me = d.me;
+    }
+  } catch(e){}
+}
+load();
+
+function fmt(n){ return "Rs " + Math.round(n).toLocaleString("en-US"); }
+function initials(n){
+  var p = n.trim().split(/\s+/);
+  return ((p[0]||"")[0]||"").toUpperCase() + ((p[1]||"")[0]||"").toUpperCase();
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function maskAcc(a){
+  var d = String(a).replace(/\D/g,'');
+  return d.length < 4 ? a : "****" + d.slice(-4);
+}
+function renderBalance(){
+  document.getElementById('balance').textContent = hidden ? "Rs ******" : fmt(balance);
+}
+function rowHtml(t, detailed){
+  var extra = detailed
+    ? '<div style="font-size:11px;opacity:.7;margin-top:2px;">'+esc(maskAcc(t.acc))+' - '+esc(t.id)+'</div>'
+    : '';
+  return '<div class="tx"><div class="avatar">'+esc(initials(t.name))+'</div>'+
+    '<div style="flex:1;"><div style="font-size:14px;font-weight:bold;">'+esc(t.name)+'</div>'+
+    '<div style="font-size:11px;opacity:.7;">'+esc(t.time)+'</div>'+extra+'</div>'+
+    '<div style="font-weight:bold;color:#ff9b9b;font-size:15px;">-'+fmt(t.amt)+'</div></div>';
+}
+function renderTx(){
+  var list = document.getElementById('txList');
+  if(txs.length === 0){
+    list.innerHTML = '<div class="empty">No transactions yet</div>';
+    return;
+  }
+  list.innerHTML = txs.slice(0,3).map(function(t){ return rowHtml(t,false); }).join('');
+}
+function renderHistory(){
+  var total = txs.reduce(function(s,t){ return s + t.amt; }, 0);
+  document.getElementById('totalSent').textContent = fmt(total);
+  document.getElementById('totalCount').textContent = txs.length;
+  var list = document.getElementById('fullList');
+  if(txs.length === 0){
+    list.innerHTML = '<div class="empty">No transactions yet. Send money to see it here.</div>';
+    return;
+  }
+  list.innerHTML = txs.map(function(t){ return rowHtml(t,true); }).join('');
+}
+
+renderBalance();
+renderTx();
+
+document.getElementById('eye').onclick = function(){
+  hidden = !hidden;
+  this.textContent = hidden ? 'Show' : 'Hide';
+  renderBalance();
+};
+
+function showPage(id){
+  ['mainPage','historyPage','qrPage'].forEach(function(p){
+    document.getElementById(p).style.display = (p === id) ? 'block' : 'none';
+  });
+  window.scrollTo(0,0);
+}
+function showHistory(){ renderHistory(); showPage('historyPage'); }
+function showMain(){ stopScan(); showPage('mainPage'); }
+document.getElementById('openHistory').onclick = showHistory;
+document.getElementById('seeAll').onclick = showHistory;
+document.getElementById('backBtn').onclick = showMain;
+document.getElementById('qrBack').onclick = showMain;
+document.getElementById('clearBtn').onclick = function(){
+  if(confirm("Clear all history and reset balance?")){
+    txs = [];
+    balance = START_BALANCE;
+    save();
+    renderBalance();
+    renderTx();
+    renderHistory();
+  }
+};
+
+/* ---------- QR ---------- */
+document.getElementById('openQR').onclick = function(){
+  document.getElementById('myName').value = me.name || "";
+  document.getElementById('myNum').value = me.num || "";
+  showPage('qrPage');
+  selectTab('my');
+  if(me.name && me.num){ drawQR(); }
+};
+function selectTab(which){
+  var my = which === 'my';
+  document.getElementById('tabMy').className = 'tab' + (my ? ' on' : '');
+  document.getElementById('tabScan').className = 'tab' + (my ? '' : ' on');
+  document.getElementById('paneMy').style.display = my ? 'block' : 'none';
+  document.getElementById('paneScan').style.display = my ? 'none' : 'block';
+  if(my){ stopScan(); }
+}
+document.getElementById('tabMy').onclick = function(){ selectTab('my'); };
+document.getElementById('tabScan').onclick = function(){ selectTab('scan'); };
+
+function drawQR(){
+  var holder = document.getElementById('qrcode');
+  holder.innerHTML = "";
+  if(typeof QRCode === "undefined"){
+    holder.innerHTML = '<div style="color:#900;font-size:13px;">QR library load nahi hui. Internet check karo.</div>';
+    document.getElementById('qrBox').style.display = 'inline-block';
+    return;
+  }
+  var payload = JSON.stringify({app:"mybank", name:me.name, num:me.num});
+  new QRCode(holder, {text:payload, width:200, height:200, correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('qrBox').style.display = 'inline-block';
+  document.getElementById('qrCaption').textContent = me.name + " - " + me.num;
+}
+document.getElementById('makeQR').onclick = function(){
+  var n = document.getElementById('myName').value.trim();
+  var d = document.getElementById('myNum').value.trim();
+  if(!n || d.replace(/\D/g,'').length < 7){
+    document.getElementById('qrCaption').textContent = "Naam aur sahi number daalo";
+    return;
+  }
+  me = {name:n, num:d};
+  save();
+  drawQR();
+};
+
+function stopScan(){
+  if(scanner){
+    var s = scanner;
+    scanner = null;
+    s.stop().then(function(){ s.clear(); }).catch(function(){});
+  }
+  var b = document.getElementById('startScan');
+  if(b){ b.textContent = 'Start camera'; }
+}
+function onScanOK(text){
+  var data = null;
+  try { data = JSON.parse(text); } catch(e){}
+  if(data && data.app === "mybank" && data.name && data.num){
+    document.getElementById('name').value = data.name;
+    document.getElementById('acc').value = data.num;
+  } else {
+    var digits = String(text).replace(/[^\d+]/g,'');
+    if(digits.replace(/\D/g,'').length >= 7){
+      document.getElementById('acc').value = digits;
+    } else {
+      document.getElementById('scanErr').textContent = "Yeh QR is app ka nahi hai.";
+      return;
+    }
+  }
+  stopScan();
+  showPage('mainPage');
+}
+document.getElementById('startScan').onclick = function(){
+  var err = document.getElementById('scanErr');
+  err.textContent = "";
+  if(scanner){ stopScan(); return; }
+  if(typeof Html5Qrcode === "undefined"){
+    err.textContent = "Scanner library load nahi hui. Internet check karo.";
+    return;
+  }
+  scanner = new Html5Qrcode("reader");
+  document.getElementById('startScan').textContent = 'Stop camera';
+  scanner.start({facingMode:"environment"}, {fps:10, qrbox:220}, onScanOK, function(){})
+    .catch(function(e){
+      err.textContent = "Camera nahi khula. Ijazat do aur dobara try karo.";
+      scanner = null;
+      document.getElementById('startScan').textContent = 'Start camera';
+    });
+};
+
+/* ---------- Send ---------- */
+function spawnSparkles(){
+  var w = document.getElementById('sparks');
+  w.innerHTML = "";
+  var colors = ["#5de1cb","#7f77dd","#f0997b","#ed93b1","#fac775"];
+  for(var i=0;i<18;i++){
+    var s = document.createElement('div');
+    s.className = 'spark';
+    var a = Math.random()*Math.PI*2;
+    var dist = 60 + Math.random()*50;
+    s.style.setProperty('--tx', Math.cos(a)*dist + 'px');
+    s.style.setProperty('--ty', Math.sin(a)*dist + 'px');
+    s.style.background = colors[i % colors.length];
+    w.appendChild(s);
+  }
+}
+function setErr(id,m){ document.getElementById(id).textContent = m || ""; }
+
+function doSend(){
+  var name = document.getElementById('name').value.trim();
+  var acc = document.getElementById('acc').value.trim();
+  var amtRaw = document.getElementById('amt').value.trim();
+  var amt = parseFloat(amtRaw);
+  setErr('errName'); setErr('errAcc'); setErr('errAmt');
+  var ok = true;
+  if(!name){ setErr('errName','Please enter a recipient name'); ok = false; }
+  if(acc.replace(/\D/g,'').length < 7){ setErr('errAcc','Enter a valid account or mobile number'); ok = false; }
+  if(!amtRaw || isNaN(amt) || amt <= 0){ setErr('errAmt','Enter a valid amount'); ok = false; }
+  else if(amt > balance){ setErr('errAmt','Insufficient balance'); ok = false; }
+  if(!ok) return;
+
+  var txid = "TXN" + Math.floor(100000 + Math.random()*900000);
+  var when = new Date().toLocaleString();
+
+  balance -= amt;
+  txs.unshift({name:name, acc:acc, amt:amt, id:txid, time:when});
+  save();
+  renderBalance();
+  renderTx();
+
+  document.getElementById('sentAmount').textContent = fmt(amt);
+  document.getElementById('sentName').textContent = name;
+  document.getElementById('sentAvatar').textContent = initials(name);
+  document.getElementById('sentAcc').textContent = maskAcc(acc);
+  document.getElementById('sentTx').textContent = txid;
+  document.getElementById('sentTime').textContent = when;
+
+  var number = acc.replace(/[^\d+]/g,'');
+  var msg = "You have received " + fmt(amt) + " from " + (me.name || "Hamza") + ". Transaction ID: " + txid + ". Thank you for using My Bank App.";
+  document.getElementById('smsBtn').href = "sms:" + number + "?body=" + encodeURIComponent(msg);
+
+  document.getElementById('formWrap').style.display = 'none';
+  document.getElementById('success').style.display = 'block';
+  spawnSparkles();
+  document.getElementById('name').value = '';
+  document.getElementById('acc').value = '';
+  document.getElementById('amt').value = '';
+}
+
+document.getElementById('send').onclick = doSend;
+['name','acc','amt'].forEach(function(id){
+  document.getElementById(id).addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); doSend(); }
+  });
+});
+document.getElementById('done').onclick = function(){
+  document.getElementById('success').style.display = 'none';
+  document.getElementById('formWrap').style.display = 'block';
+};
+</script>
+</body>
+</html>
